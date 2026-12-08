@@ -1,4 +1,4 @@
-# ad_import.py
+# dataset_import.py
 
 Creates a custom dataset in IBM Guardium Insights / Data Security Center (DDR) from an Excel workbook (`.xlsx`) and loads the rows into it. It was written for an Active Directory (AD) export, but it works with any workbook whose first row holds column headers.
 
@@ -13,11 +13,11 @@ The script is interactive. It asks a few questions, then calls the Guardium REST
 
 ## Quick start
 
-1. Put `ad_import.py` and your workbook in the same folder. The script offers `fake_AD_sample.xlsx` as the default file if it is in the script's folder.
+1. Put `dataset_import.py` and your workbook in the same folder. The script offers `fake_AD_sample.xlsx` as the default file if it is in the script's folder.
 2. Run it:
 
    ```
-   python3 ad_import.py
+   python3 dataset_import.py
    ```
 
 3. Answer the prompts (see below).
@@ -25,7 +25,7 @@ The script is interactive. It asks a few questions, then calls the Guardium REST
 To see what would be sent without sending anything, add `--dry-run`:
 
 ```
-python3 ad_import.py --dry-run
+python3 dataset_import.py --dry-run
 ```
 
 In a dry run the script still makes one read-only request to test your token. It sends no create or insert requests.
