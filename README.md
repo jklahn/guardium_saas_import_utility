@@ -1,6 +1,6 @@
 # dataset_import.py
 
-Creates a custom dataset in IBM Guardium Insights / Data Security Center (DDR) from an Excel workbook (`.xlsx`) and loads the rows into it. It was written for an Active Directory (AD) export, but it works with any workbook whose first row holds column headers.
+Creates a custom dataset in IBM Guardium Data Detection and Response (DDR) SaaS from an Excel workbook (`.xlsx`) and loads the rows into it. It was written for an Active Directory (AD) export, but it works with any workbook whose first row holds column headers.
 
 The script is interactive. It asks a few questions, then calls the Guardium REST API. It uses only the Python standard library, plus `openpyxl` to read the workbook.
 
