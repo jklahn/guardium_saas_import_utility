@@ -51,7 +51,7 @@ In a dry run the script still makes one read-only request to test your token. It
 The name is suggested from the file name. For example, `fake_AD_sample.xlsx` becomes `FAKE_AD_SAMPLE`.
 
 - Characters other than letters and digits become underscores, and the result is uppercased.
-- A name that starts with a digit or is a Redshift reserved word gets a `DS_` prefix, for example `2024-users.xlsx` becomes `DS_2024_USERS`.
+- A name that starts with a digit or is a reserved word gets a `DS_` prefix, for example `2024-users.xlsx` becomes `DS_2024_USERS`.
 - If no valid name can be made, you are asked to type one.
 - If you type your own name, spaces and lowercase are fixed for you. See the rules below.
 
@@ -61,12 +61,12 @@ The script warns you if a dataset with that name already exists when you are cre
 
 ### Dataset name rules
 
-A dataset is a table in the backend database (Amazon Redshift), so the name must be a valid Redshift identifier:
+A dataset is stored as a database table, so the name must be a valid table name:
 
 - `A-Z`, `0-9` and `_` only, uppercase
 - starts with a letter or underscore
 - 1 to 127 characters
-- not a Redshift reserved word (for example `USER`, `TABLE`, `SELECT`, `ORDER`, `GROUP`, `TIMESTAMP`)
+- not a reserved word (for example `USER`, `TABLE`, `SELECT`, `ORDER`, `GROUP`, `TIMESTAMP`)
 
 ### Column names: lowercase or camelCase only
 
