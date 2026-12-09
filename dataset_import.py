@@ -47,14 +47,13 @@ ENCODED_TOKEN = "YOUR_ENCODED_TOKEN"  # "Basic xxxx" or just "xxxx"
 # ---------------------------------------------------------------------------
 DATASET_NAME = "AD_IMPORT"  # must satisfy normalize_dataset_name() below
 
-# Dataset names are backend tables in Redshift, so they follow Redshift's standard-identifier rules
-# (https://docs.aws.amazon.com/redshift/latest/dg/r_names.html), restricted to the conservative form
-# the existing Guardium tables use (ANALYTIC_OUTLIERS_SUMMARY, EFULL_SQL, ...):
+# A dataset is stored as a database table, so its name follows SQL identifier rules, restricted to the
+# conservative form the existing Guardium datasets use (ANALYTIC_OUTLIERS_SUMMARY, EFULL_SQL, ...):
 #   - UPPERCASE letters, digits and underscores only (no spaces, quotes, hyphens or "$")
 #   - starts with a letter or underscore, 1-127 characters
-#   - not a Redshift reserved word
+#   - not a reserved word
 MAX_NAME_LENGTH = 127
-REDSHIFT_RESERVED_WORDS = frozenset({
+RESERVED_WORDS = frozenset({
     "AES128", "AES256", "ALL", "ALLOWOVERWRITE", "ANALYSE", "ANALYZE", "AND", "ANY", "ARRAY", "AS", "ASC",
     "AUTHORIZATION", "AZ64", "BACKUP", "BETWEEN", "BINARY", "BLANKSASNULL", "BOTH", "BYTEDICT", "BZIP2",
     "CASE", "CAST", "CHECK", "COLLATE", "COLUMN", "CONSTRAINT", "CREATE", "CREDENTIALS", "CROSS",
@@ -76,7 +75,7 @@ REDSHIFT_RESERVED_WORDS = frozenset({
 
 
 def normalize_dataset_name(raw):
-    """Return `raw` as a valid dataset (Redshift table) name, or raise ValueError saying what is wrong.
+    """Return `raw` as a valid dataset (database table) name, or raise ValueError saying what is wrong.
 
     Surrounding whitespace is trimmed, letters are uppercased, and inner spaces become underscores.
     """
@@ -90,8 +89,8 @@ def normalize_dataset_name(raw):
         raise ValueError(f"Only letters, digits and underscores are allowed (found: {' '.join(bad)}).")
     if name[0].isdigit():
         raise ValueError("The name must start with a letter or underscore, not a digit.")
-    if name in REDSHIFT_RESERVED_WORDS:
-        raise ValueError(f"{name} is a Redshift reserved word; add a prefix, for example AD_{name}.")
+    if name in RESERVED_WORDS:
+        raise ValueError(f"{name} is a reserved word; add a prefix, for example AD_{name}.")
     return name
 
 XLSX_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fake_AD_sample.xlsx")  # next to this script
@@ -460,7 +459,7 @@ def prompt_dataset_name(existing_names, action, xlsx_path):
         name = suggested
     else:
         print("  Rules: UPPERCASE letters, digits and underscores; no spaces; start with a letter or underscore;")
-        print("  up to 127 characters; not a Redshift reserved word. Spaces and lowercase are fixed for you.")
+        print("  up to 127 characters; not a reserved word. Spaces and lowercase are fixed for you.")
         while True:
             try:
                 name = normalize_dataset_name(input("Dataset name: "))
