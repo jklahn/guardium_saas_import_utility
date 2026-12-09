@@ -116,40 +116,29 @@ FILETIME_NEVER = (0, 9223372036854775807)  # AD uses 0 and 2^63-1 for "never"
 # ---------------------------------------------------------------------------
 # Spreadsheet
 # ---------------------------------------------------------------------------
-def camel_case_column(name):
-    """Return a spreadsheet header as a camelCase column name.
+def column_name(name):
+    """Return a spreadsheet header as a column name: kept as typed, except that all-uppercase names are lowercased.
 
-    Words separated by spaces, underscores or hyphens are joined (`Employee ID` -> `employeeId`). A word that is
-    all uppercase is lowercased (`LOB` -> `lob`) because the API lowercases an all-uppercase column name. A word
-    that already mixes case is kept as typed except for the first letter of the name (`sAMAccountName`, `memberOf`
-    and `objectGUID` are unchanged). A leading underscore is kept (`_id`).
+    `sAMAccountName`, `memberOf`, `source_extract` and `_id` are unchanged; `LOB` -> `lob`. Surrounding whitespace is
+    trimmed. Mixed case and camelCase are fine; the user only wants to avoid all-caps names.
     """
-    words = re.split(r"(?<=[A-Za-z0-9])[\s_\-]+(?=[A-Za-z0-9])", name.strip())
-    parts = []
-    for i, word in enumerate(words):
-        if word.isupper() or word.islower():
-            word = word.lower()
-        if i == 0:
-            word = word[:1].lower() + word[1:]
-        else:
-            word = word[:1].upper() + word[1:]
-        parts.append(word)
-    return "".join(parts)
+    name = name.strip()
+    return name.lower() if name.isupper() else name
 
 
 def read_spreadsheet(path=XLSX_PATH, sheet_name=SHEET_NAME):
     """Return (headers, rows). rows is a list of dicts keyed by header; all values are strings.
 
-    Headers are converted with camel_case_column(); a ValueError is raised if two headers become the same name.
+    Headers are converted with column_name(); a ValueError is raised if two headers become the same name.
     Reads `sheet_name`, or the first sheet if the workbook has no sheet of that name.
     Empty cells and whitespace-only cells (e.g. mobile = " ") become "". Fully blank rows are skipped.
     """
     workbook = openpyxl.load_workbook(path, data_only=True, read_only=True)
     ws = workbook[sheet_name] if sheet_name in workbook.sheetnames else workbook[workbook.sheetnames[0]]
     rows_iter = ws.iter_rows(values_only=True)
-    headers = [camel_case_column(str(h)) for h in next(rows_iter) if h is not None]
+    headers = [column_name(str(h)) for h in next(rows_iter) if h is not None]
     if len({h.lower() for h in headers}) != len(headers):
-        raise ValueError(f"Column names clash after camelCase conversion: {headers}")
+        raise ValueError(f"Column names clash (names are compared ignoring case): {headers}")
 
     rows = []
     for raw in rows_iter:
@@ -418,6 +407,17 @@ def prompt_token(max_attempts=3):
     raise SystemExit("Could not authenticate. Check the data center choice and the token, then run the script again.")
 
 
+def prompt_yes_no(question):
+    """Ask a yes/no question; re-prompts until the answer is y/yes or n/no."""
+    while True:
+        answer = input(f"{question} (y/n): ").strip().lower()
+        if answer in ("y", "yes"):
+            return True
+        if answer in ("n", "no"):
+            return False
+        print("  Please answer y or n.")
+
+
 def prompt_action():
     return _choose(
         "Step 3 of 4 - What do you want to do?",
@@ -568,21 +568,28 @@ def main():
     try:
         prompt_data_center()
         existing = prompt_token()
-        action = prompt_action()
-        if action == "4":
-            print("Nothing done.")
-            return
-        path = prompt_xlsx_path()
-        name = prompt_dataset_name(existing, action, path)
-        handling = check_value_sizes(path)
-        if handling is None:
-            print("Nothing done. Fix the spreadsheet and run the script again.")
-            return
-        skip_rows, truncate = handling
-        if action in ("1", "3"):
-            create_dataset(name, path, dry_run=args.dry_run, skip_rows=skip_rows, truncate=truncate)
-        if action in ("2", "3"):
-            insert_rows(name, path, dry_run=args.dry_run, skip_rows=skip_rows, truncate=truncate)
+        first_pass = True
+        while True:  # after each action, ask whether to import more data; if so, back to step 3
+            action = prompt_action()
+            if action == "4":
+                print("Nothing done." if first_pass else "Done.")
+                return
+            path = prompt_xlsx_path()
+            name = prompt_dataset_name(existing, action, path)
+            handling = check_value_sizes(path)
+            if handling is None:
+                print("Nothing done. Fix the spreadsheet and run the script again.")
+                return
+            skip_rows, truncate = handling
+            if action in ("1", "3"):
+                create_dataset(name, path, dry_run=args.dry_run, skip_rows=skip_rows, truncate=truncate)
+            if action in ("2", "3"):
+                insert_rows(name, path, dry_run=args.dry_run, skip_rows=skip_rows, truncate=truncate)
+            first_pass = False
+            if not prompt_yes_no("\nDo you want to import more data?"):
+                print("Done.")
+                return
+            existing = list_dataset_names()  # pick up a dataset that was just created
     except (KeyboardInterrupt, EOFError):
         raise SystemExit("\nCancelled.")
     except RuntimeError as err:
